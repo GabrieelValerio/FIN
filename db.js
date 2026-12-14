@@ -498,7 +498,7 @@ export async function criarInvocacao(campanhaId, nome) {
   if (!nome) throw new Error("Digite o nome da invocação.");
   const ref = doc(collection(db, "invocacoes"));
   const base = { campanhaId, mestreUid: auth.currentUser.uid, personagemId: null, personagemNome: "",
-                 jogadorUid: null, jogadorNome: "", controle: false, nome };
+                 jogadorUid: null, jogadorNome: "", controle: false, controlePontos: false, nome };
   const batch = writeBatch(db);
   batch.set(ref, { ...base, tamanho: "", custo: "", ficha: {}, criadoEm: serverTimestamp() });
   batch.set(doc(db, "invVivo", ref.id), {
@@ -532,10 +532,12 @@ export async function salvarInvocacao(invId, topo, ficha) {
 }
 
 // Vincula a invocação a um personagem (o invocador); só o mestre muda. p = { id, nome, donoUid, donoNome } ou null
-export async function definirPersonagemInv(invId, p, controle) {
+// controle = o dono edita a ficha inteira | controlePontos = o dono só mexe nos pontos (PV, PC, PE)
+export async function definirPersonagemInv(invId, p, controle, controlePontos) {
   const campos = p
-    ? { personagemId: p.id, personagemNome: p.nome, jogadorUid: p.donoUid, jogadorNome: p.donoNome || "", controle: !!controle }
-    : { personagemId: null, personagemNome: "", jogadorUid: null, jogadorNome: "", controle: false };
+    ? { personagemId: p.id, personagemNome: p.nome, jogadorUid: p.donoUid, jogadorNome: p.donoNome || "",
+        controle: !!controle, controlePontos: !!(controle || controlePontos) }
+    : { personagemId: null, personagemNome: "", jogadorUid: null, jogadorNome: "", controle: false, controlePontos: false };
   const batch = writeBatch(db);
   batch.update(doc(db, "invocacoes", invId), campos);
   batch.update(doc(db, "invVivo", invId), campos);
@@ -553,3 +555,6 @@ export async function apagarInvocacao(invId) {
 export const escutarInvocacoesDoPersonagem = (persId, papel, fn, aoErro) => lerInv(query(collection(db, "invVivo"),
   where(papel === "mestre" ? "mestreUid" : "jogadorUid", "==", auth.currentUser.uid),
   where("personagemId", "==", persId)), fn, aoErro);
+
+// Cor principal do site, guardada na conta
+export const salvarCor = (cor) => setDoc(doc(db, "usuarios", auth.currentUser.uid), { cor }, { merge: true });

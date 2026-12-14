@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Painel ao vivo</title>
   <link rel="icon" type="image/png" href="assets/icons/icon.png?v=2">
+  <script src="tema.js"></script>
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -149,7 +150,7 @@
       div.className = "card";
       if (p.pv && p.pv.total > 0 && p.pv.atual / p.pv.total <= LIMITE_PV) div.classList.add("baixo");
       div.append(el("h3", p.nome));
-      div.append(el("small", p.personagemId ? "Invocador: " + p.personagemNome + (p.controle ? " (dono controla a ficha)" : " (dono só vê os pontos)") : "Sem invocador"));
+      div.append(el("small", p.personagemId ? "Invocador: " + p.personagemNome + (p.controle ? " (dono controla a ficha)" : p.controlePontos ? " (dono controla os pontos)" : " (dono só vê os pontos)") : "Sem invocador"));
       div.append(linha("PV", p.pv, true, "pv"), linha("PE", p.pe, false, "pe"), linha("PC", p.pc, false, "pc"));
       const a = el("a", "Abrir ficha");
       a.href = "invocacao.html?id=" + p.id + "&de=campanha:" + id;

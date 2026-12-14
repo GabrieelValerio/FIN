@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Início - Fin</title>
   <link rel="icon" type="image/png" href="assets/icons/icon.png?v=2">
+  <script src="tema.js"></script>
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
   <main class="pagina">
-    <header class="conta"><span>Olá, <strong id="nomeUser"></strong></span> <a id="linkAdmin" href="admin.html" hidden>Administração</a> <button id="btnAtualizacoes">Atualizações</button> <button id="btnNome">Alterar nome</button> <button id="btnSair">Sair</button></header>
+    <header class="conta"><span>Olá, <strong id="nomeUser"></strong></span> <a id="linkAdmin" href="admin.html" hidden>Administração</a> <span id="cores" class="cores" title="Cor do site"></span> <button id="btnAtualizacoes">Atualizações</button> <button id="btnNome">Alterar nome</button> <button id="btnSair">Sair</button></header>
 
     <h2>Minhas campanhas</h2>
     <input id="nomeCampanha" placeholder="Nome da campanha">
@@ -45,7 +46,7 @@
     import { sair, aoMudarLogin, criarCampanha, criarPersonagem, meusPersonagens, minhasCampanhas,
              apagarCampanha, sincronizarDono, mudarNomeUsuario, registrarUsuario, souAdmin,
              buscarFichaPorCodigo, TERMOS_VERSAO, perfilUsuario, aceitarTermos, ultimasAtualizacoes,
-             marcarAtualizacaoVista, minhasArenas, criarArena, encerrarArena, sairArena } from "./db.js";
+             marcarAtualizacaoVista, minhasArenas, criarArena, encerrarArena, sairArena, salvarCor } from "./db.js";
 
     const $ = (id) => document.getElementById(id);
     const msg = (t) => { $("msg").textContent = t; };
@@ -160,6 +161,7 @@
 
     async function verificarEntrada() {
       const p = await perfilUsuario();
+      if (p.cor && window.FIN_CORES[p.cor]) { window.aplicarCorFin(p.cor); window.guardarCorFin(p.cor); }
       const novo = p.termosVersao === undefined && !aceitoAqui();
       if (!(Number(p.termosVersao) >= TERMOS_VERSAO)) { // aceita 1 mesmo gravado como texto
         if (aceitoAqui()) aceitarTermos().catch(() => {}); // já aceitou neste aparelho: só regrava no servidor
@@ -217,6 +219,20 @@
       $("nomeArena").value = "";
       msg("Arena criada. Código: " + codigo);
       await atualizar();
+    });
+
+    // ---------- Cor principal do site ----------
+    Object.keys(window.FIN_CORES).forEach((nome) => {
+      const b = no("button");
+      b.className = "cor";
+      b.title = nome;
+      b.style.background = window.FIN_CORES[nome][0];
+      b.onclick = () => {
+        window.aplicarCorFin(nome);
+        window.guardarCorFin(nome);
+        salvarCor(nome).catch(() => {});
+      };
+      $("cores").append(b);
     });
 
     $("btnSair").onclick = () => tentar(sair);

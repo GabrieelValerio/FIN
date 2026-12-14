@@ -2,7 +2,7 @@
 :root{--fundo:#0b0b0f;--painel:#14141a;--painel2:#1b1b23;--borda:#2a2a34;--texto:#ececf2;--suave:#9494a5;
   --destaque:#c4252f;--destaque2:#ff4d58;--raio:8px}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at top,#1d1017 0,var(--fundo) 55%) fixed;color:var(--texto);
+body{margin:0;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--destaque) 14%,#0b0b0f) 0,var(--fundo) 55%) fixed;color:var(--texto);
   font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 h1,h2,h3,legend,.lateral button,.principal{font-family:Rajdhani,system-ui,sans-serif}
 h1,h2,h3{text-transform:uppercase;letter-spacing:.08em;margin:.4rem 0}
@@ -53,7 +53,7 @@ li{background:var(--painel);border:1px solid var(--borda);border-radius:var(--ra
 .lateral button{text-align:left;border:0;background:none;font-size:1.05rem;font-weight:600;letter-spacing:.05em;
   text-transform:uppercase;color:var(--suave);border-radius:6px}
 .lateral button:hover{color:var(--texto)}
-.lateral button.ativo{color:var(--texto);background:#c4252f22;box-shadow:inset 3px 0 var(--destaque)}
+.lateral button.ativo{color:var(--texto);background:color-mix(in srgb,var(--destaque) 14%,transparent);box-shadow:inset 3px 0 var(--destaque)}
 .lateral .fim{margin-top:auto;font-size:1.4rem}
 .conteudo{flex:1;padding:1.2rem 1.6rem;min-width:0;max-width:1100px}
 .topo{border-bottom:1px solid var(--borda);margin-bottom:1.2rem;padding-bottom:.6rem}
@@ -77,11 +77,11 @@ li{background:var(--painel);border:1px solid var(--borda);border-radius:var(--ra
 .r-pv{--cor:#e0485a}.r-pc{--cor:#3b82f6}.r-pe{--cor:#eab308}.r-ps{--cor:#22c55e}.r-cb{--cor:#f97316}.r-pf{--cor:#a855f7}
 
 .abas{display:flex;gap:.5rem;margin:1rem 0}
-.abas button.ativo{border-color:var(--destaque);background:#c4252f22}
+.abas button.ativo{border-color:var(--destaque);background:color-mix(in srgb,var(--destaque) 14%,transparent)}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:.8rem}
 .card{border:1px solid var(--borda);background:var(--painel);border-radius:var(--raio);padding:.8rem 1rem}
 .card h3{margin:0 0 .4rem;font-size:1.1rem}
-.card.baixo{border-color:var(--destaque);background:#c4252f22;box-shadow:0 0 14px #c4252f55}
+.card.baixo{border-color:#c4252f;background:#c4252f22;box-shadow:0 0 14px #c4252f55}
 
 @media(max-width:760px){
   .grade,.duas{grid-template-columns:1fr}
@@ -128,16 +128,16 @@ th{font-family:Rajdhani,sans-serif;letter-spacing:.08em;text-transform:uppercase
 .barra i{transition:width .25s,filter .25s}
 .recurso.meio .barra i{filter:brightness(.6)}
 .recurso.critico .barra i{filter:brightness(.4)}
-.recurso.critico.alerta>strong::after,.recurso.critico.alerta>span::after{content:" !";color:var(--destaque2);font-weight:700}
-.card .recurso.critico.pisca>span{color:var(--destaque2);animation:piscar 1s infinite}
+.recurso.critico.alerta>strong::after,.recurso.critico.alerta>span::after{content:" !";color:#ff4d58;font-weight:700}
+.card .recurso.critico.pisca>span{color:#ff4d58;animation:piscar 1s infinite}
 .mini{width:48px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--borda)}
 @keyframes piscar{50%{opacity:.25}}
 
 /* Morrendo */
 .morrendo{grid-column:1/-1;display:flex;gap:.5rem;align-items:center}
 .morrendo:empty{display:none}
-.morrendo strong{color:var(--destaque2);letter-spacing:.1em}
-.morrendo-aviso{color:var(--destaque2);font-weight:700;letter-spacing:.1em;margin-top:.3rem;animation:piscar 1.4s infinite}
+.morrendo strong{color:#ff4d58;letter-spacing:.1em}
+.morrendo-aviso{color:#ff4d58;font-weight:700;letter-spacing:.1em;margin-top:.3rem;animation:piscar 1.4s infinite}
 .card.morto{opacity:.65;filter:grayscale(.6)}
 
 /* Imagem do personagem */
@@ -167,3 +167,10 @@ th{font-family:Rajdhani,sans-serif;letter-spacing:.08em;text-transform:uppercase
 input[type=search]{width:100%;margin-bottom:.3rem}
 
 .tiles input[type=text]{width:6rem}
+
+/* Filtros da pesquisa, radio, custo em negrito e seletor de cor */
+.filtros{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.4rem}
+input[type=radio]{accent-color:var(--destaque);width:1.1rem;height:1.1rem;padding:0}
+.card-tec small strong{color:var(--texto)}
+.cores{display:inline-flex;gap:.3rem;align-items:center}
+.cor{width:1.4rem;height:1.4rem;border-radius:50%;padding:0;border:2px solid var(--borda)}

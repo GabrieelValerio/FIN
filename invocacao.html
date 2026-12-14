@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Invocação - Fin</title>
   <link rel="icon" type="image/png" href="assets/icons/icon.png?v=2">
+  <script src="tema.js"></script>
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -53,8 +54,8 @@
     const ELEM_CLASSE = { "Fogo": "fogo", "Vento": "vento", "Relâmpago": "relampago", "Terra": "terra", "Água": "agua",
                           "Kekkei Genkai": "kg", "Yin/Yang": "yinyang", "Nenhum": "nenhum" };
     const RANKS = ["E", "D", "C", "B", "A", "S"];
+    const TIPOS_TEC = ["Ninjutsu", "Genjutsu", "Kenjutsu", "Taijutsu", "Fuinjutsu"]; // mais tipos depois
     const ACOES = ["—", "Livre", "Padrão", "Movimento", "Reação", "Completa"]; // "—" = não definido
-
     function sujo() { naoSalvo = true; $("estado").textContent = "Alterações não salvas"; }
     const sub = (obj, chave) => (obj[chave] = obj[chave] || {});
     function entrada(tipo, valor, aoMudar, opcoes) {
@@ -110,21 +111,31 @@
       desenhar();
     }
     const medidas = [];
+    const medidasA = []; // "ler mais" dos ataques
     const norm = (s) => String(s === undefined || s === null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     function aplicarBusca() {
       const campo = $("busca");
       if (!campo) return;
       const termos = norm(campo.value).split(/\s+/).filter(Boolean);
+      const val = (id) => ($(id) ? $(id).value : "");
+      const f = { rank: val("fRank"), tipo: val("fTipo"), elemento: val("fElem"), acao: val("fAcao") };
+      const filtrando = !!(f.rank || f.tipo || f.elemento || f.acao);
       let visiveis = 0, total = 0;
       $("ficha").querySelectorAll(".linha, .card-tec").forEach((e) => {
         if (!e._texto) return;
         total++;
-        const ok = e.classList.contains("edicao") || termos.every((t) => norm(e._texto()).includes(t));
+        let ok = termos.every((t) => norm(e._texto()).includes(t));
+        if (ok && filtrando) {
+          const t = e._tec; // ataques não têm esses campos: somem quando há filtro de técnica
+          ok = !!t && (!f.rank || t.rank === f.rank) && (!f.tipo || t.tipo === f.tipo)
+            && (!f.elemento || (t.elemento || "Nenhum") === f.elemento) && (!f.acao || t.acao === f.acao);
+        }
+        if (e.classList.contains("edicao")) ok = true;
         e.hidden = !ok;
         if (ok) visiveis++;
       });
-      $("buscaInfo").textContent = termos.length ? visiveis + " de " + total + " resultado(s)" : "";
-      requestAnimationFrame(() => medidas.forEach((m) => m()));
+      $("buscaInfo").textContent = (termos.length || filtrando) ? visiveis + " de " + total + " resultado(s)" : "";
+      requestAnimationFrame(() => { medidas.forEach((m) => m()); medidasA.forEach((m) => m()); });
     }
     const DELIM = ["**", "__", "`"];
     function formatar(texto) {
@@ -170,7 +181,7 @@
           l.append(btn, " ", entrada("t", t[chaveValor], (v) => { t[chaveValor] = v; sujo(); }));
           box.append(l);
         };
-        campos([["nome","Nome","t"],["rank","Rank","s",RANKS],["elemento","Elemento","s",ELEMENTOS_TEC],
+        campos([["nome","Nome","t"],["rank","Rank","s",RANKS],["tipo","Tipo de técnica","s",TIPOS_TEC],["elemento","Elemento (opcional)","s",ELEMENTOS_TEC],
                 ["acao","Tipo de ação","s",ACOES],["alcance","Alcance","t"],["alvos","Alvos","t"],["duracao","Duração","t"]]);
         tipoValor("custoTipo", "custo", [["custo", "Custo de chakra"], ["absorvido", "Chakra absorvido"]]);
         tipoValor("danoTipo", "dano", [["dano", "Dano"], ["cura", "Cura"]]);
@@ -181,6 +192,7 @@
         acoes.append(
           botao("Salvar técnica", async () => {
             if (!(t.nome || "").trim()) { $("estado").textContent = "Dê um nome à técnica."; return; }
+            t.tipo = t.tipo || TIPOS_TEC[0]; // o tipo é sempre obrigatório
             emEdicao.delete(t);
             desenhar();
             await salvarTudo();
@@ -198,21 +210,29 @@
       const card = (t, k) => {
         const box = el("div");
         box.className = "card-tec";
+        box._tec = t;
         box._texto = () => "rank " + Object.values(t).join(" ");
         box.append(el("h3", t.nome || "(sem nome)"));
         const sub = el("div");
         sub.className = "sub";
-        const elem = el("span", t.elemento || "Nenhum");
-        elem.className = "elem e-" + (ELEM_CLASSE[t.elemento] || "nenhum");
-        sub.append("RANK " + (t.rank || "?") + " - ", elem);
+        sub.append("RANK " + (t.rank || "?") + " - " + (t.tipo || "Sem tipo"));
+        if (t.elemento && t.elemento !== "Nenhum") {
+          const elem = el("span", t.elemento);
+          elem.className = "elem e-" + (ELEM_CLASSE[t.elemento] || "nenhum");
+          sub.append(" (", elem, ")");
+        }
         box.append(sub);
         const custoRot = t.custoTipo === "absorvido" ? "Chakra absorvido" : "Custo de chakra";
         const danoRot = t.danoTipo === "cura" ? "Cura" : "Dano";
-        const meta = [t.acao && t.acao !== "—" && "Ação " + t.acao, t.alcance && "Alcance " + t.alcance,
-                      t.alvos && "Alvos " + t.alvos, t.duracao && "Duração " + t.duracao,
-                      t.custo && custoRot + " " + t.custo, t.dano && danoRot + " " + t.dano, t.origem]
-          .filter(Boolean).join(" · ");
-        if (meta) box.append(el("small", meta));
+        const itens = [t.acao && t.acao !== "—" && "Ação " + t.acao, t.alcance && "Alcance " + t.alcance,
+                       t.alvos && "Alvos " + t.alvos, t.duracao && "Duração " + t.duracao,
+                       t.custo && el("strong", custoRot + " " + t.custo), // custo em negrito
+                       t.dano && danoRot + " " + t.dano, t.origem].filter(Boolean);
+        if (itens.length) {
+          const meta = el("small");
+          itens.forEach((x, n) => { if (n) meta.append(" · "); meta.append(x); });
+          box.append(meta);
+        }
         if (t.descricao) {
           const d = el("div");
           d.className = "desc recolhida";
@@ -234,6 +254,7 @@
           botao("Editar", () => {
             copias.set(t, { ...t });
             if (!RANKS.includes(t.rank)) t.rank = "E";
+            if (!TIPOS_TEC.includes(t.tipo)) t.tipo = TIPOS_TEC[0];
             emEdicao.add(t);
             desenhar();
           }),
@@ -254,10 +275,97 @@
         requestAnimationFrame(() => medidas.forEach((m) => m()));
       };
       pai.append(area, botao("Adicionar técnica", () => {
-        const t = { nome: "", rank: "E", elemento: "Nenhum", acao: "—", alcance: "", alvos: "", duracao: "", custoTipo: "custo", custo: "", danoTipo: "dano", dano: "", origem: "criada", descricao: "" };
+        const t = { nome: "", rank: "E", tipo: TIPOS_TEC[0], elemento: "Nenhum", acao: "—", alcance: "", alvos: "", duracao: "", custoTipo: "custo", custo: "", danoTipo: "dano", dano: "", origem: "criada", descricao: "" };
         ficha.tecnicas.push(t);
         copias.set(t, null);
         emEdicao.add(t);
+        desenhar();
+      }));
+      desenhar();
+    }
+    function blocoDescricao(box, texto, medida) {
+      const d = el("div");
+      d.className = "desc recolhida";
+      d.append(formatar(texto));
+      const ler = el("button", "… LER MAIS");
+      ler.type = "button";
+      ler.className = "ler";
+      ler.hidden = true;
+      ler.onclick = () => {
+        const recolhida = d.classList.toggle("recolhida");
+        ler.textContent = recolhida ? "… LER MAIS" : "LER MENOS";
+      };
+      box.append(d, ler);
+      medida.push(() => { ler.hidden = d.classList.contains("recolhida") ? !(d.scrollHeight > d.clientHeight + 1) : false; });
+    }
+    function ataquesUI(pai) {
+      ficha.ataques = ficha.ataques || [];
+      const area = el("div");
+      area.className = "tecnicas";
+
+      const form = (a, k) => {
+        const box = el("div");
+        box.className = "card-tec edicao";
+        [["arma","Arma","t"],["tipo","Tipo","t"],["alcance","Alcance","t"],["dado","Dado (ex.: 3d20)","t"],
+         ["dano","Dano","t"],["critico","Crítico","t"],["especial","Especial","a"]]
+          .forEach(([c, r, tp]) => campo(box, r, a, c, tp));
+        const acoes = el("div");
+        acoes.className = "acoes";
+        acoes.append(
+          botao("Salvar ataque", async () => {
+            if (!(a.arma || "").trim()) { $("estado").textContent = "Dê um nome ao ataque."; return; }
+            emEdicao.delete(a);
+            desenhar();
+            await salvarTudo();
+          }),
+          botao("Cancelar", () => {
+            const antes = copias.get(a);
+            if (antes) Object.assign(a, antes); else ficha.ataques.splice(k, 1);
+            emEdicao.delete(a);
+            desenhar();
+          }));
+        box.append(acoes);
+        return box;
+      };
+
+      const card = (a, k) => {
+        const box = el("div");
+        box.className = "card-tec";
+        box._texto = () => "ataque " + Object.values(a).join(" ");
+        box.append(el("h3", a.arma || "(sem nome)"));
+        const sub = el("div");
+        sub.className = "sub";
+        sub.textContent = "ATAQUE" + (a.tipo ? " - " + a.tipo : "");
+        box.append(sub);
+        const itens = [a.alcance && "Alcance " + a.alcance, a.dado && "Dado " + a.dado,
+                       a.dano && "Dano " + a.dano, a.critico && "Crítico " + a.critico].filter(Boolean);
+        if (itens.length) box.append(el("small", itens.join(" · ")));
+        if (a.especial) blocoDescricao(box, a.especial, medidasA);
+        const acoes = el("div");
+        acoes.className = "acoes";
+        acoes.append(
+          botao("Editar", () => { copias.set(a, { ...a }); emEdicao.add(a); desenhar(); }),
+          botao("Remover", () => {
+            if (!confirm("Remover o ataque " + (a.arma || "") + "?")) return;
+            ficha.ataques.splice(k, 1);
+            sujo();
+            desenhar();
+          }));
+        box.append(acoes);
+        return box;
+      };
+
+      const desenhar = () => {
+        medidasA.length = 0;
+        area.replaceChildren(...ficha.ataques.map((a, k) => (emEdicao.has(a) ? form(a, k) : card(a, k))));
+        aplicarBusca();
+        requestAnimationFrame(() => medidasA.forEach((m) => m()));
+      };
+      pai.append(area, botao("Adicionar ataque", () => {
+        const a = { arma: "", tipo: "", alcance: "", dado: "", dano: "", critico: "", especial: "" };
+        ficha.ataques.push(a);
+        copias.set(a, null);
+        emEdicao.add(a);
         desenhar();
       }));
       desenhar();
@@ -299,7 +407,7 @@
     // ---------- Vínculo com um personagem: o invocador (só o mestre muda) ----------
     function invocadorUI(pai) {
       if (!ehMestre) {
-        pai.append(el("p", "Invocador: " + (inv.personagemNome || "-") + " (você controla esta ficha)"));
+        pai.append(el("p", "Invocador: " + (inv.personagemNome || "-") + (inv.controle ? " (você controla esta ficha)" : " (você controla os pontos)")));
         return;
       }
       const lista = personagens.slice();
@@ -314,29 +422,39 @@
       cb.type = "checkbox";
       cb.checked = !!inv.controle;
       cb.disabled = !inv.personagemId;
+      const cbP = el("input");
+      cbP.type = "checkbox";
+      cbP.checked = !!inv.controle || !!inv.controlePontos;
+      cbP.disabled = !inv.personagemId || !!inv.controle; // com o controle da ficha, os pontos já estão liberados
       const aplicar = async () => {
         try {
           const p = lista.find((x) => x.id === sel.value) || null;
           const controle = p ? cb.checked : false;
-          await definirPersonagemInv(invId, p, controle);
+          const pontos = p ? (controle || cbP.checked) : false;
+          await definirPersonagemInv(invId, p, controle, pontos);
           inv.personagemId = p ? p.id : null;
           inv.personagemNome = p ? p.nome : "";
           inv.jogadorUid = p ? p.donoUid : null;
           inv.jogadorNome = p ? (p.donoNome || "") : "";
           inv.controle = controle;
+          inv.controlePontos = pontos;
           cb.disabled = !p;
           if (!p) cb.checked = false;
+          cbP.disabled = !p || controle;
+          cbP.checked = pontos;
           $("subtitulo").textContent = "Invocação" + (p ? " · Invocador: " + p.nome : "");
           $("estado").textContent = "Vínculo atualizado.";
         } catch (e) { $("estado").textContent = "Erro: " + e.message; }
       };
       sel.onchange = aplicar;
       cb.onchange = aplicar;
-      const l1 = el("label"), l2 = el("label");
+      cbP.onchange = aplicar;
+      const l1 = el("label"), l2 = el("label"), l3 = el("label");
       l1.append("Personagem ", sel);
       l2.append(cb, " Controle da ficha");
-      pai.append(l1, l2, el("p"),
-        el("small", "Os pontos da criatura aparecem na ficha do personagem. Com o controle ligado, o dono dele também edita a ficha da criatura."));
+      l3.append(cbP, " Controle dos pontos (PV, PC e PE)");
+      pai.append(l1, l2, l3, el("p"),
+        el("small", "Os pontos da criatura aparecem na ficha do personagem. Com o controle dos pontos, o dono também os altera ali; com o controle da ficha, ele edita tudo."));
     }
 
     // ---------- Abas ----------
@@ -379,13 +497,20 @@
         busca.oninput = aplicarBusca;
         const info = el("small");
         info.id = "buscaInfo";
-        $("ficha").append(busca, info);
+        const filtros = el("div");
+        filtros.className = "filtros";
+        [["fRank", "Rank", RANKS], ["fTipo", "Tipo", TIPOS_TEC], ["fElem", "Elemento", ELEMENTOS_TEC], ["fAcao", "Ação", ACOES.slice(1)]]
+          .forEach(([id, rot, ops]) => {
+            const sel = el("select");
+            sel.id = id;
+            sel.add(new Option(rot + ": todos", ""));
+            ops.forEach((o) => sel.add(new Option(rot + ": " + o, o)));
+            sel.onchange = aplicarBusca;
+            filtros.append(sel);
+          });
+        $("ficha").append(busca, filtros, info);
         let s = secao("Ataques");
-        ficha.ataques = ficha.ataques || [];
-        lista(s, ficha.ataques,
-              [["arma","Arma"],["tipo","Tipo"],["alcance","Alcance"],["dado","Dado (ex.: 3d20)"],["dano","Dano"],["critico","Crítico"],["especial","Especial"]]
-                .map(([k, r]) => [k, r, "t"]),
-              () => ({ arma: "", tipo: "", alcance: "", dado: "", dano: "", critico: "", especial: "" }), "Adicionar ataque");
+        ataquesUI(s);
         s = secao("Técnicas");
         tecnicasUI(s);
       },
@@ -403,6 +528,11 @@
           s.append(linha);
         });
       },
+      anotacoes() {
+        const s = secao("Anotações");
+        campo(s, "Anotações", sub(ficha, "textos"), "anotacoes", "a");
+      },
+
       elementos() {
         const s = secao("Elementos");
         [["Fogo","fogo"],["Vento","vento"],["Relâmpago","relampago"],["Terra","terra"],["Água","agua"],["Yin","yin"],["Yang","yang"]]
@@ -420,7 +550,7 @@
     }
 
     function montarMenu() {
-      $("menu").replaceChildren(...[["inicio","Início"],["tecnicas","Técnicas"],["pericias","Perícias"],["elementos","Elementos"]]
+      $("menu").replaceChildren(...[["inicio","Início"],["tecnicas","Técnicas"],["pericias","Perícias"],["elementos","Elementos"],["anotacoes","Anotações"]]
         .map(([k, nome]) => {
           const b = el("button", nome);
           b.dataset.aba = k;
