@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Montador de personagens</title>
+  <link rel="stylesheet" href="montador.css">
+</head>
+<body class="mt">
+  <header class="mt-topo">
+    <h1>Montador de personagens</h1>
+    <div class="mt-topo-dir">
+      <button id="btn-desfazer" class="mt-icone-btn" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"></button>
+      <button id="btn-refazer" class="mt-icone-btn" title="Refazer (Ctrl+Y)" aria-label="Refazer"></button>
+      <label>Fundo
+        <select id="sel-fundo">
+          <option value="escuro">Escuro</option>
+          <option value="cinza">Cinza</option>
+          <option value="xadrez">Xadrez</option>
+        </select>
+      </label>
+      <button id="btn-aleatorio">Aleatório</button>
+      <button id="btn-limpar" class="perigo">Limpar tudo</button>
+    </div>
+  </header>
+
+  <main class="mt-app">
+
+    <!-- Escolha das peças -->
+    <section class="mt-coluna" id="coluna-pecas">
+      <div id="bolhas"></div>
+      <div id="trilha1" class="mt-chips"></div>
+      <div id="trilha2" class="mt-chips"></div>
+      <small id="itens-titulo"></small>
+      <div id="itens"></div>
+    </section>
+
+    <!-- Prévia -->
+    <section class="mt-previa">
+      <fieldset class="mt-corpo">
+        <legend>Corpo</legend>
+        <div class="mt-linha">
+          <div class="mt-chips" id="modos"></div>
+          <div class="mt-chips" id="generos"></div>
+        </div>
+        <div id="bases"></div>
+        <div class="mt-linha">
+          <div id="tons"></div>
+          <label class="mt-sombra">Sombra do corpo
+            <input type="range" id="rng-sombra" min="0" max="100" step="1" value="20">
+            <output id="txt-sombra">20%</output>
+          </label>
+        </div>
+      </fieldset>
+      <div id="moldura" class="escuro">
+        <canvas id="tela" width="1500" height="1500"></canvas>
+      </div>
+      <small>Tudo se encaixa sozinho. Se alguma peça ficar torta, selecione ela e ligue "Mudança manual".</small>
+    </section>
+
+    <!-- Camadas, ajustes e exportar -->
+    <section class="mt-coluna" id="coluna-camadas">
+      <fieldset>
+        <legend>Camadas</legend>
+        <div id="lista-camadas"></div>
+      </fieldset>
+
+      <fieldset id="ajuste" hidden>
+        <legend>Peça selecionada</legend>
+        <small id="nome-selecionada"></small>
+        <small id="info-correcao"></small>
+
+        <label class="mt-opcao"><input type="checkbox" id="chk-manual"> Mudança manual</label>
+        <div id="campos-manuais" hidden>
+          <div class="mt-duas">
+            <label>Posição X <input type="number" id="aj-dx" step="1"></label>
+            <label>Posição Y <input type="number" id="aj-dy" step="1"></label>
+            <label>Tamanho (%) <input type="number" id="aj-escala" step="1" min="5" max="500"></label>
+            <label>Rotação (°) <input type="number" id="aj-rot" step="1"></label>
+          </div>
+          <label class="mt-opcao"><input type="checkbox" id="aj-espelho"> Espelhar</label>
+          <button id="btn-zerar-ajuste" class="mini-botao">Zerar posição e tamanho</button>
+
+          <details id="det-cor" class="mt-avancado">
+            <summary>Alterações avançadas · cor da peça</summary>
+            <div class="mt-sliders">
+              <label>Matiz <output id="o-matiz">0°</output><input type="range" id="cor-matiz" min="-180" max="180" step="1" value="0"></label>
+              <label>Saturação <output id="o-sat">100%</output><input type="range" id="cor-sat" min="0" max="300" step="1" value="100"></label>
+              <label>Brilho <output id="o-brilho">100%</output><input type="range" id="cor-brilho" min="0" max="200" step="1" value="100"></label>
+              <label>Contraste <output id="o-contraste">100%</output><input type="range" id="cor-contraste" min="0" max="200" step="1" value="100"></label>
+              <label>Opacidade <output id="o-opac">100%</output><input type="range" id="cor-opac" min="0" max="100" step="1" value="100"></label>
+            </div>
+            <label class="mt-opcao"><input type="checkbox" id="chk-matriz"> Usar a matriz de cor (4×5) escrita à mão</label>
+            <div id="grade-matriz" class="mt-matriz"></div>
+            <small>Cada linha mostra quanto de vermelho, verde, azul e transparência entra em R, G, B e A. A última coluna soma um valor fixo (0 a 1).</small>
+            <button id="btn-zerar-cor" class="mini-botao">Voltar à cor original</button>
+          </details>
+        </div>
+
+        <details id="det-borracha" class="mt-avancado">
+          <summary>Borracha</summary>
+          <div class="mt-linha">
+            <button id="ferr-borracha" class="mt-ferr">Apagar</button>
+            <button id="ferr-restaurar" class="mt-ferr">Restaurar</button>
+          </div>
+          <label>Tamanho do pincel <output id="txt-pincel">30</output>
+            <input type="range" id="rng-pincel" min="4" max="150" step="1" value="30">
+          </label>
+          <button id="btn-limpar-apagados" class="mini-botao">Desfazer tudo que foi apagado nesta peça</button>
+          <small>Escolha "Apagar" e passe o mouse sobre a prévia. "Restaurar" devolve o que foi apagado. Só afeta a peça selecionada.</small>
+        </details>
+
+        <details id="det-partes" class="mt-avancado">
+          <summary>Dividir a peça em partes</summary>
+          <div class="mt-linha">
+            <button id="ferr-laco" class="mt-ferr">Separar parte (laço)</button>
+          </div>
+          <small>Contorne com o mouse um pedaço da peça (a manga de uma blusa, por exemplo). Ele vira uma camada própria, que dá para subir, descer e ajustar, e acompanha a peça inteira. Serve para consertar poses em que o braço fica na frente do corpo.</small>
+          <button id="btn-juntar-parte" class="mini-botao" hidden>Juntar esta parte de volta na peça</button>
+          <button id="btn-juntar-todas" class="mini-botao" hidden>Juntar todas as partes</button>
+        </details>
+
+        <button id="btn-abrir-guardar" class="principal">Guardar configuração…</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Exportar</legend>
+        <label>Tamanho
+          <select id="sel-tamanho">
+            <option value="512">512 px</option>
+            <option value="768">768 px</option>
+            <option value="1024" selected>1024 px</option>
+          </select>
+        </label>
+        <label class="mt-opcao"><input type="checkbox" id="chk-circulo"> Recorte circular</label>
+        <button id="btn-baixar" class="principal">Baixar PNG</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Configurações guardadas</legend>
+        <div class="mt-linha">
+          <button id="btn-baixar-ajustes">Baixar</button>
+          <button id="btn-carregar-ajustes">Carregar</button>
+          <input type="file" id="arq-ajustes" accept=".json" hidden>
+        </div>
+        <small id="info-ajustes"></small>
+      </fieldset>
+    </section>
+  </main>
+
+  <dialog id="dlg-guardar" class="mt-dialogo">
+    <h2>Guardar configuração</h2>
+    <small>Escolha quais peças do personagem entram e para onde essa configuração vale. As próximas vezes que essas peças forem colocadas, elas já virão assim.</small>
+    <div class="mt-linha"><strong>Peças</strong><button id="btn-guardar-todas" class="mini-botao">Marcar todas</button></div>
+    <div id="guardar-lista"></div>
+    <label>Vale para
+      <select id="sel-escopo">
+        <option value="ip">Só esta peça, só neste corpo (pose)</option>
+        <option value="i" selected>Só esta peça, em todos os corpos</option>
+        <option value="gp">Toda a pasta, neste corpo</option>
+        <option value="g">Toda a pasta, em todos os corpos</option>
+        <option value="cp">Toda a categoria, neste corpo</option>
+        <option value="c">Toda a categoria, em todos os corpos</option>
+      </select>
+    </label>
+    <label class="mt-opcao"><input type="checkbox" id="guardar-extras" checked> Incluir a borracha e as partes (só quando vale para a própria peça)</label>
+    <div class="mt-linha">
+      <button id="btn-guardar-ok" class="principal">Guardar</button>
+      <button id="btn-guardar-esquecer">Esquecer</button>
+      <button id="btn-guardar-cancelar">Cancelar</button>
+    </div>
+  </dialog>
+
+  <div id="aviso" hidden></div>
+  <script src="montador.js"></script>
+</body>
+</html>

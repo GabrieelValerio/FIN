@@ -1,0 +1,12 @@
+Montador de personagens - pacote de demonstração
+
+1) Abra um terminal nesta pasta e rode:   python -m http.server 8000
+2) No navegador, abra:                    http://localhost:8000/montador.html
+
+(ou envie a pasta inteira para o GitHub Pages junto com o resto do site)
+
+Para converter a sua pasta Assets/Tokens completa (inclui Armas):
+   pip install pillow
+   python preparar_assets.py --entrada "CAMINHO/Assets/Tokens" --saida assets
+
+Dica: abra com ?depurar no fim do endereço para ver as medidas que o programa tirou do corpo.
